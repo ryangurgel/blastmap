@@ -6,11 +6,11 @@
 
 BlastMap maps the impact of a Git change across functions, modules, and HTTP routes. It builds a Tree-sitter dependency graph for Python, JavaScript, TypeScript, and Go, then uses it to produce review context within a token budget through MCP.
 
-**[Open the interactive demo](docs/demo.html)** · [Benchmark results](#benchmark) · [Architecture decisions](#architecture)
+**[Open the interactive demo](https://ryangurgel.github.io/blastmap/demo.html)** · [Benchmark results](#benchmark) · [Architecture decisions](#architecture)
 
 ![BlastMap showing one changed definition, seven modules in scope, four impacted routes, and the benchmark results](docs/blastmap-cover.png)
 
-When browsing the source on GitHub, download `docs/demo.html` and open it in a browser. For GitHub Pages, serve `/docs` from the default branch and open `demo.html` on the resulting site.
+The demo also runs offline. Download [`docs/demo.html`](docs/demo.html) and open it in a browser.
 
 ## Quick start
 
