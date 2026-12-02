@@ -11,7 +11,7 @@ import anyio
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from blastmap.analysis import Comparison, tokenizer, token_count
+from blastmap.analysis import Comparison, token_count, tokenizer
 from blastmap.graph import Graph
 from blastmap.repository import Repository
 from blastmap.viewer import render
@@ -61,7 +61,9 @@ class BlastMapTest(unittest.TestCase):
         self.git("commit", "-qm", "Base")
 
     def git(self, *args):
-        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True).stdout
+        return subprocess.run(
+            ["git", "-C", str(self.root), *args], check=True, capture_output=True
+        ).stdout
 
     def write(self, path, source):
         target = self.root / path
@@ -90,7 +92,9 @@ class BlastMapTest(unittest.TestCase):
         repo = Repository(self.root)
         comparison = Comparison(*repo.compare("HEAD"))
         report = comparison.impact()
-        self.assertEqual({route["pattern"] for route in report["routes"]}, {"/values", "/rate", "/order"})
+        self.assertEqual(
+            {route["pattern"] for route in report["routes"]}, {"/values", "/rate", "/order"}
+        )
         self.assertEqual(comparison.impact(0)["routes"], [])
         self.assertIn("src/rates.ts::getRate", comparison.seeds)
         self.assertNotIn("src/rates.ts", comparison.seeds)
@@ -107,8 +111,17 @@ class BlastMapTest(unittest.TestCase):
         repo = Repository(self.root)
         comparison = Comparison(*repo.compare("HEAD~1", "HEAD"))
         report = comparison.impact()
-        self.assertTrue(next(node for node in report["nodes"] if node["id"] == "lib.js::exports.format")["deleted"])
-        self.assertTrue(any(edge["revision"] == "base" and edge["source"] == "main.js::label" for edge in report["edges"]))
+        self.assertTrue(
+            next(node for node in report["nodes"] if node["id"] == "lib.js::exports.format")[
+                "deleted"
+            ]
+        )
+        self.assertTrue(
+            any(
+                edge["revision"] == "base" and edge["source"] == "main.js::label"
+                for edge in report["edges"]
+            )
+        )
         self.assertTrue(any(row.get("deleted") for row in comparison.context()["included"]))
 
     def test_route_edit_does_not_mark_other_routes_in_module(self):
@@ -124,26 +137,47 @@ class BlastMapTest(unittest.TestCase):
         self.write("src/rates.ts", FIXTURE["src/rates.ts"].replace("20", "21"))
 
         async def exercise():
-            params = StdioServerParameters(command=sys.executable, args=["-m", "blastmap.cli", "--repo", str(self.root), "mcp"])
+            params = StdioServerParameters(
+                command=sys.executable, args=["-m", "blastmap.cli", "--repo", str(self.root), "mcp"]
+            )
             with anyio.fail_after(25):
                 async with stdio_client(params) as (read, write):
                     async with ClientSession(read, write) as client:
                         await client.initialize()
                         listed = await client.list_tools()
-                        self.assertEqual({item.name for item in listed.tools},
-                                         {"index_repository", "dependency_graph", "pr_blast_radius", "slice_pr_context"})
+                        self.assertEqual(
+                            {item.name for item in listed.tools},
+                            {
+                                "index_repository",
+                                "dependency_graph",
+                                "pr_blast_radius",
+                                "slice_pr_context",
+                            },
+                        )
                         indexed = await client.call_tool("index_repository", {})
-                        self.assertEqual(json.loads(indexed.content[0].text)["files"], len(FIXTURE) - 1)
+                        self.assertEqual(
+                            json.loads(indexed.content[0].text)["files"], len(FIXTURE) - 1
+                        )
                         graph = await client.call_tool("dependency_graph", {"path": "src/rates.ts"})
                         self.assertTrue(json.loads(graph.content[0].text)["edges"])
                         report = await client.call_tool("pr_blast_radius", {"base": "HEAD"})
                         self.assertFalse(report.isError, report.content)
-                        self.assertIn("/order", {route["pattern"] for route in json.loads(report.content[0].text)["routes"]})
-                        result = await client.call_tool("slice_pr_context", {"base": "HEAD", "budget": 400})
+                        self.assertIn(
+                            "/order",
+                            {
+                                route["pattern"]
+                                for route in json.loads(report.content[0].text)["routes"]
+                            },
+                        )
+                        result = await client.call_tool(
+                            "slice_pr_context", {"base": "HEAD", "budget": 400}
+                        )
                         self.assertFalse(result.isError, result.content)
                         self.assertIsNone(result.structuredContent)
                         self.assertEqual(len(result.content), 1)
-                        self.assertLessEqual(len(tokenizer().encode_ordinary(result.content[0].text)), 400)
+                        self.assertLessEqual(
+                            len(tokenizer().encode_ordinary(result.content[0].text)), 400
+                        )
 
         anyio.run(exercise)
 

@@ -5,11 +5,11 @@ import re
 from functools import lru_cache
 from pathlib import PurePosixPath
 
-from tree_sitter import Language, Parser
 import tree_sitter_go
 import tree_sitter_javascript
 import tree_sitter_python
 import tree_sitter_typescript
+from tree_sitter import Language, Parser
 
 GRAMMARS = {
     ".py": ("Python", tree_sitter_python.language),
@@ -24,9 +24,15 @@ GRAMMARS = {
     ".go": ("Go", tree_sitter_go.language),
 }
 FUNCTIONS = {
-    "function_definition", "function_declaration", "generator_function_declaration",
-    "method_definition", "method_declaration", "function_expression", "arrow_function",
-    "generator_function", "func_literal",
+    "function_definition",
+    "function_declaration",
+    "generator_function_declaration",
+    "method_definition",
+    "method_declaration",
+    "function_expression",
+    "arrow_function",
+    "generator_function",
+    "func_literal",
 }
 CLASSES = {"class_definition", "class_declaration", "abstract_class_declaration"}
 CALLS = {"call", "call_expression", "new_expression"}
@@ -48,7 +54,11 @@ def extract(path, source):
     names = {}
 
     def read(node):
-        return source[node.start_byte:node.end_byte].decode("utf-8", errors="replace") if node else ""
+        return (
+            source[node.start_byte : node.end_byte].decode("utf-8", errors="replace")
+            if node
+            else ""
+        )
 
     def field(node, *keys):
         for key in keys:
@@ -62,7 +72,15 @@ def extract(path, source):
 
     def literal(node):
         raw = read(node)
-        return raw[1:-1] if node and node.type in {"string", "interpreted_string_literal", "raw_string_literal", "template_string"} and raw[:1] in {"'", '"', chr(96)} and "${" not in raw else ""
+        return (
+            raw[1:-1]
+            if node
+            and node.type
+            in {"string", "interpreted_string_literal", "raw_string_literal", "template_string"}
+            and raw[:1] in {"'", '"', chr(96)}
+            and "${" not in raw
+            else ""
+        )
 
     def add_import(alias, spec, name=""):
         imports.append([alias, spec, name])
@@ -74,7 +92,11 @@ def extract(path, source):
             return
         if isinstance(statement, ast.ImportFrom):
             for item in statement.names:
-                add_import(item.asname or item.name, "." * statement.level + (statement.module or ""), item.name)
+                add_import(
+                    item.asname or item.name,
+                    "." * statement.level + (statement.module or ""),
+                    item.name,
+                )
         elif isinstance(statement, ast.Import):
             for item in statement.names:
                 add_import(item.asname or item.name, item.name)
@@ -84,7 +106,9 @@ def extract(path, source):
         if not spec:
             return
         add_import("", spec)
-        clause = next((child for child in node.named_children if child.type == "import_clause"), None)
+        clause = next(
+            (child for child in node.named_children if child.type == "import_clause"), None
+        )
         if clause is None:
             return
         for child in clause.named_children:
@@ -103,7 +127,11 @@ def extract(path, source):
         if value is not None and value.type == "member_expression":
             prop = read(field(value, "property"))
             value = field(value, "object")
-        if value is None or value.type != "call_expression" or read(field(value, "function")) != "require":
+        if (
+            value is None
+            or value.type != "call_expression"
+            or read(field(value, "function")) != "require"
+        ):
             return
         args = field(value, "arguments")
         spec = literal(args.named_children[0]) if args and args.named_children else ""
@@ -138,7 +166,9 @@ def extract(path, source):
             for arg in args:
                 if arg.type == "keyword_argument" and read(field(arg, "name")) == "methods":
                     value = field(arg, "value")
-                    methods = [literal(child).upper() for child in value.named_children if literal(child)] or methods
+                    methods = [
+                        literal(child).upper() for child in value.named_children if literal(child)
+                    ] or methods
         elif method in HTTP:
             path = literal(args[0])
             if not path.startswith("/") or (not decorated and len(args) < 2):
@@ -152,10 +182,20 @@ def extract(path, source):
         else:
             return
         handlers = [] if decorated else args[2:] if tail == "Method" else args[1:]
-        routes.extend({"method": item, "pattern": path, "owner": owner,
-                       "handlers": [[read(arg), arg.start_point.row + 1, arg.start_point.column + 1]
-                                    for arg in handlers], "line": lines(node)[0], "end": lines(node)[1]}
-                      for item in methods)
+        routes.extend(
+            {
+                "method": item,
+                "pattern": path,
+                "owner": owner,
+                "handlers": [
+                    [read(arg), arg.start_point.row + 1, arg.start_point.column + 1]
+                    for arg in handlers
+                ],
+                "line": lines(node)[0],
+                "end": lines(node)[1],
+            }
+            for item in methods
+        )
 
     def walk(node, owner="", receiver="", decorators=()):
         nonlocal package
@@ -172,7 +212,9 @@ def extract(path, source):
             spec = literal(field(node, "source"))
             if spec:
                 add_import("", spec)
-                clause = next((child for child in node.named_children if child.type == "export_clause"), None)
+                clause = next(
+                    (child for child in node.named_children if child.type == "export_clause"), None
+                )
                 if clause:
                     for binding in clause.named_children:
                         name = read(field(binding, "name"))
@@ -184,7 +226,12 @@ def extract(path, source):
             require(node)
         if kind == "decorated_definition":
             definition = field(node, "definition") or node.named_children[-1]
-            walk(definition, owner, receiver, tuple(c for c in node.named_children if c.type == "decorator"))
+            walk(
+                definition,
+                owner,
+                receiver,
+                tuple(c for c in node.named_children if c.type == "decorator"),
+            )
             return
 
         if kind in FUNCTIONS or kind in CLASSES:
@@ -208,33 +255,60 @@ def extract(path, source):
                 key = f"{qualified}#{counter + 1}" if counter else qualified
                 if name.startswith("<callback@"):
                     callbacks.append([owner, key])
-                span = parent if parent and parent.type in {"export_statement", "variable_declarator", "assignment_expression"} else node
+                span = (
+                    parent
+                    if parent
+                    and parent.type
+                    in {"export_statement", "variable_declarator", "assignment_expression"}
+                    else node
+                )
                 start = lines(decorators[0] if decorators else span)[0]
                 bases = field(node, "superclasses")
                 if bases is None:
-                    bases = next((child for child in node.named_children if child.type == "class_heritage"), None)
+                    bases = next(
+                        (child for child in node.named_children if child.type == "class_heritage"),
+                        None,
+                    )
                 base_names = []
                 if bases:
                     for base in bases.named_children:
-                        reference = read(field(base, "value") or base).removeprefix("extends ").strip()
+                        reference = (
+                            read(field(base, "value") or base).removeprefix("extends ").strip()
+                        )
                         if REFERENCE.fullmatch(reference):
                             base_names.append(reference)
                 aliases = []
-                if parent and parent.type == "export_statement" and read(parent).lstrip().startswith("export default"):
+                if (
+                    parent
+                    and parent.type == "export_statement"
+                    and read(parent).lstrip().startswith("export default")
+                ):
                     aliases.append("default")
                 if name.startswith(("exports.", "module.exports.")):
                     aliases.append(name.rsplit(".", 1)[-1])
                 if name == "module.exports":
                     aliases.append("default")
-                symbols.append(dict(key=key, name=name, start=start, end=lines(span)[1],
-                                    kind="class" if kind in CLASSES else "function", parent=owner,
-                                    receiver=declared_receiver, bases=base_names, aliases=aliases))
+                symbols.append(
+                    dict(
+                        key=key,
+                        name=name,
+                        start=start,
+                        end=lines(span)[1],
+                        kind="class" if kind in CLASSES else "function",
+                        parent=owner,
+                        receiver=declared_receiver,
+                        bases=base_names,
+                        aliases=aliases,
+                    )
+                )
                 owner, receiver = key, declared_receiver
                 for decorator in decorators:
                     for child in decorator.named_children:
                         if child.type in CALLS:
                             fn, args = field(child, "function"), field(child, "arguments")
-                            note_route(read(fn), args.named_children if args else [], owner, child, True)
+                            note_route(
+                                read(fn), args.named_children if args else [], owner, child, True
+                            )
                             walk(child, owner, receiver)
         if kind in CALLS:
             callee = read(field(node, "function", "constructor", "name"))
@@ -247,10 +321,21 @@ def extract(path, source):
             if REFERENCE.fullmatch(rhs) and lhs.startswith(("exports.", "module.exports")):
                 local = next((symbol for symbol in symbols if symbol["key"] == rhs), None)
                 if local is not None:
-                    local["aliases"].append("default" if lhs == "module.exports" else lhs.rsplit(".", 1)[-1])
+                    local["aliases"].append(
+                        "default" if lhs == "module.exports" else lhs.rsplit(".", 1)[-1]
+                    )
         for child in node.named_children:
             walk(child, owner, receiver)
 
     walk(root)
-    return dict(language=language, symbols=symbols, calls=calls, imports=imports, routes=routes, callbacks=callbacks, exports=exports,
-                package=package, errors=root.has_error)
+    return dict(
+        language=language,
+        symbols=symbols,
+        calls=calls,
+        imports=imports,
+        routes=routes,
+        callbacks=callbacks,
+        exports=exports,
+        package=package,
+        errors=root.has_error,
+    )

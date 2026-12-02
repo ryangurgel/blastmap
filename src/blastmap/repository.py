@@ -37,7 +37,11 @@ class Repository:
         return result.stdout
 
     def revision(self, ref):
-        return self.git("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").decode().strip()
+        return (
+            self.git("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}")
+            .decode()
+            .strip()
+        )
 
     def compare(self, base, head=None, merge_base=True):
         base_ref = self.revision(base)
@@ -62,7 +66,11 @@ class Repository:
                 continue
             target = self.root / path
             try:
-                if target.is_symlink() or any(parent.is_symlink() for parent in target.parents if parent != self.root) or not target.resolve().is_relative_to(self.root):
+                if (
+                    target.is_symlink()
+                    or any(parent.is_symlink() for parent in target.parents if parent != self.root)
+                    or not target.resolve().is_relative_to(self.root)
+                ):
                     skipped.append(path)
                     continue
                 if not target.is_file():
@@ -95,8 +103,13 @@ class Repository:
             return sources, skipped
 
         command = ["git", "-C", str(self.root), "cat-file"]
-        sizes = subprocess.run(command + ["--batch-check"], input=b"\n".join(by_oid) + b"\n",
-                               check=True, capture_output=True, timeout=120)
+        sizes = subprocess.run(
+            command + ["--batch-check"],
+            input=b"\n".join(by_oid) + b"\n",
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
         selected = []
         for row in sizes.stdout.splitlines():
             oid, _, length = row.split()
@@ -106,8 +119,13 @@ class Repository:
                 skipped.extend(by_oid[oid])
         if not selected:
             return sources, sorted(skipped)
-        data = subprocess.run(command + ["--batch"], input=b"\n".join(selected) + b"\n",
-                              check=True, capture_output=True, timeout=120).stdout
+        data = subprocess.run(
+            command + ["--batch"],
+            input=b"\n".join(selected) + b"\n",
+            check=True,
+            capture_output=True,
+            timeout=120,
+        ).stdout
         offset = 0
         for expected in selected:
             end = data.index(b"\n", offset)
@@ -115,7 +133,7 @@ class Repository:
             if oid != expected:
                 raise ValueError("Unexpected response from git cat-file")
             offset = end + 1
-            source = data[offset:offset + int(length)]
+            source = data[offset : offset + int(length)]
             offset += len(source) + 1
             if b"\0" in source:
                 skipped.extend(by_oid[oid])
@@ -144,7 +162,9 @@ class Repository:
                 if suffix not in GRAMMARS:
                     continue
                 key = (SCHEMA, suffix, hashlib.sha256(source).hexdigest())
-                hit = connection.execute("SELECT payload FROM parse_cache WHERE schema=? AND suffix=? AND hash=?", key).fetchone()
+                hit = connection.execute(
+                    "SELECT payload FROM parse_cache WHERE schema=? AND suffix=? AND hash=?", key
+                ).fetchone()
                 if hit:
                     files[path] = json.loads(hit[0])
                     reused += 1
@@ -155,12 +175,19 @@ class Repository:
                     files[path] = pending[key] = extract(path, source)
             connection.execute("BEGIN")
             try:
-                connection.executemany("INSERT OR IGNORE INTO parse_cache VALUES (?, ?, ?, ?)",
-                                       ((*key, json.dumps(value)) for key, value in pending.items()))
+                connection.executemany(
+                    "INSERT OR IGNORE INTO parse_cache VALUES (?, ?, ?, ?)",
+                    ((*key, json.dumps(value)) for key, value in pending.items()),
+                )
                 connection.execute("COMMIT")
             except BaseException:
                 connection.execute("ROLLBACK")
                 raise
-        stats = dict(files=len(files), parsed=len(pending), reused=reused,
-                     skipped=skipped, parse_errors=[path for path, ir in files.items() if ir["errors"]])
+        stats = dict(
+            files=len(files),
+            parsed=len(pending),
+            reused=reused,
+            skipped=skipped,
+            parse_errors=[path for path, ir in files.items() if ir["errors"]],
+        )
         return Snapshot(revision or "WORKTREE", sources, files, stats)

@@ -32,8 +32,15 @@ class Graph:
                         go_modules[posixpath.dirname(path)] = line.split()[1]
                         break
         for path, ir in snapshot.files.items():
-            self.nodes[path] = dict(id=path, path=path, name=path, kind="module",
-                                    language=ir["language"], start=1, end=len(snapshot.sources[path].splitlines()))
+            self.nodes[path] = dict(
+                id=path,
+                path=path,
+                name=path,
+                kind="module",
+                language=ir["language"],
+                start=1,
+                end=len(snapshot.sources[path].splitlines()),
+            )
             if ir["language"] == "Python":
                 stem = path.removesuffix(".py").removesuffix("/__init__")
                 self.python_packages[stem.replace("/", ".")].append(path)
@@ -41,8 +48,13 @@ class Graph:
                     self.python_packages[stem[4:].replace("/", ".")].append(path)
             if ir["package"]:
                 folder = posixpath.dirname(path)
-                chain = [folder, *("" if str(parent) == "." else str(parent)
-                                    for parent in PurePosixPath(folder).parents)]
+                chain = [
+                    folder,
+                    *(
+                        "" if str(parent) == "." else str(parent)
+                        for parent in PurePosixPath(folder).parents
+                    ),
+                ]
                 for ancestor in chain:
                     if ancestor in go_modules:
                         tail = posixpath.relpath(folder or ".", ancestor or ".")
@@ -86,15 +98,23 @@ class Graph:
                 if route_names[name] > 1:
                     name += f"#{route_names[name]}"
                 key = symbol_id(path, name)
-                self.routes[key] = dict(route, id=key, path=path, kind="route",
-                                        key=name,
-                                        name=f"{route['method']} {route['pattern']}",
-                                        start=route["line"], language=ir["language"])
+                self.routes[key] = dict(
+                    route,
+                    id=key,
+                    path=path,
+                    kind="route",
+                    key=name,
+                    name=f"{route['method']} {route['pattern']}",
+                    start=route["line"],
+                    language=ir["language"],
+                )
                 self.nodes[key] = self.routes[key]
                 self.add(key, symbol_id(path, route["owner"]), "registered_by")
                 owner = self.nodes.get(symbol_id(path, route["owner"]), {})
                 for reference, line, column in route["handlers"]:
-                    candidates = self.resolve(path, route["owner"], reference, owner.get("receiver", ""))
+                    candidates = self.resolve(
+                        path, route["owner"], reference, owner.get("receiver", "")
+                    )
                     if not candidates:
                         prefix = route["owner"] + "." if route["owner"] else ""
                         callback = f"{prefix}<callback@{line}:{column}>"
@@ -116,7 +136,9 @@ class Graph:
                 package = posixpath.dirname(path)
                 for _ in range(levels - 1):
                     package = posixpath.dirname(package)
-                module = ".".join(part for part in (package.replace("/", "."), spec.lstrip(".")) if part)
+                module = ".".join(
+                    part for part in (package.replace("/", "."), spec.lstrip(".")) if part
+                )
             else:
                 module = spec
             child = ".".join(filter(None, (module, name)))
@@ -129,7 +151,12 @@ class Graph:
         choices = [module]
         stem, suffix = posixpath.splitext(module)
         if suffix in {".js", ".jsx", ".mjs", ".cjs"}:
-            variants = {".js": [".ts", ".tsx"], ".jsx": [".tsx"], ".mjs": [".mts"], ".cjs": [".cts"]}
+            variants = {
+                ".js": [".ts", ".tsx"],
+                ".jsx": [".tsx"],
+                ".mjs": [".mts"],
+                ".cjs": [".cts"],
+            }
             choices.extend(stem + ext for ext in variants[suffix])
         choices.extend(module + ext for ext in GRAMMARS if ext not in {".py", ".go"})
         choices.extend(module + "/index" + ext for ext in GRAMMARS if ext not in {".py", ".go"})
@@ -178,9 +205,13 @@ class Graph:
                 if parents and rest:
                     inherited = set()
                     for base in klass_node.get("bases", ()):
-                        for target in self.resolve(path, klass_node.get("parent", ""), base, parents=False):
+                        for target in self.resolve(
+                            path, klass_node.get("parent", ""), base, parents=False
+                        ):
                             base_node = self.nodes[target]
-                            inherited.update(self.named([base_node["path"]], f"{base_node['key']}.{rest}"))
+                            inherited.update(
+                                self.named([base_node["path"]], f"{base_node['key']}.{rest}")
+                            )
                     if inherited:
                         return inherited
                 scope = parent
@@ -192,7 +223,7 @@ class Graph:
         while alias:
             if alias in self.bindings[path]:
                 imported = set()
-                remainder = ref[len(alias):].lstrip(".")
+                remainder = ref[len(alias) :].lstrip(".")
                 for modules, name in self.bindings[path][alias]:
                     symbol = ".".join(filter(None, (name, remainder))) or "default"
                     imported.update(self.exported(modules, symbol))

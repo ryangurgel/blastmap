@@ -28,18 +28,27 @@ def nonnegative(value):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="blastmap", description="AST dependency graph and PR blast-radius analyzer")
+    parser = argparse.ArgumentParser(
+        prog="blastmap", description="AST dependency graph and PR blast-radius analyzer"
+    )
     parser.add_argument("--repo", default=".", help="local Git repository")
     commands = parser.add_subparsers(dest="command", required=True)
     index = commands.add_parser("index", help="build or reuse the AST index")
     index.add_argument("--ref")
     index.add_argument("--output", help="write the full dependency graph as JSON")
-    for name, help_text in [("impact", "report PR impact"), ("slice", "export token-bounded PR context"),
-                            ("view", "open an interactive report")]:
+    for name, help_text in [
+        ("impact", "report PR impact"),
+        ("slice", "export token-bounded PR context"),
+        ("view", "open an interactive report"),
+    ]:
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--base", required=True)
         command.add_argument("--head", help="commit, branch or tag (defaults to the working tree)")
-        command.add_argument("--two-dot", action="store_true", help="compare the requested base directly instead of its merge base")
+        command.add_argument(
+            "--two-dot",
+            action="store_true",
+            help="compare the requested base directly instead of its merge base",
+        )
         command.add_argument("--depth", type=nonnegative, help="max distance from a changed symbol")
         command.add_argument("--output", help="output file")
         if name == "slice":
@@ -52,14 +61,22 @@ def main(argv=None):
         repo = Repository(args.repo)
         if args.command == "mcp":
             from .mcp_server import run
+
             run(repo)
         elif args.command == "index":
             graph = Graph(repo.snapshot(repo.revision(args.ref) if args.ref else None))
             if args.output:
                 emit(graph_document(graph), args.output)
             else:
-                emit(dict(graph.snapshot.stats, nodes=len(graph.nodes), edges=len(graph.edges),
-                          unresolved_calls=graph.unresolved, ambiguous_calls=graph.ambiguous))
+                emit(
+                    dict(
+                        graph.snapshot.stats,
+                        nodes=len(graph.nodes),
+                        edges=len(graph.edges),
+                        unresolved_calls=graph.unresolved,
+                        ambiguous_calls=graph.ambiguous,
+                    )
+                )
         else:
             comparison = Comparison(*repo.compare(args.base, args.head, not args.two_dot))
             if args.command == "slice":
@@ -70,6 +87,7 @@ def main(argv=None):
                     emit(report, args.output)
                 else:
                     from .viewer import render, serve
+
                     document = render(report)
                     if args.output:
                         Path(args.output).write_text(document, encoding="utf-8")

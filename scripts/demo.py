@@ -99,15 +99,20 @@ def create(root):
     git("commit", "-qm", "Add sample checkout service")
     git("tag", "demo-base")
     rules = root / "src/core/rules.ts"
-    rules.write_text(FILES["src/core/rules.ts"].replace("subtotal * 1.2", "subtotal * 1.23"),
-                     encoding="utf-8", newline="\n")
+    rules.write_text(
+        FILES["src/core/rules.ts"].replace("subtotal * 1.2", "subtotal * 1.23"),
+        encoding="utf-8",
+        newline="\n",
+    )
     git("add", ".")
     git("commit", "-qm", "Adjust EU checkout rate")
     return Repository(root)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create a sample repository and export its impact report")
+    parser = argparse.ArgumentParser(
+        description="Create a sample repository and export its impact report"
+    )
     parser.add_argument("repository", type=Path, help="new Git repository directory")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--benchmark", type=Path)

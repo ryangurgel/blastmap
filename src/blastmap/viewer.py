@@ -9,7 +9,11 @@ def render(report):
     payload = json.dumps(report, ensure_ascii=True).replace("<", r"\u003c")
     style = assets.joinpath("style.css").read_text(encoding="utf-8")
     script = assets.joinpath("app.js").read_text(encoding="utf-8")
-    return template.replace("/* STYLE */", style).replace("/* SCRIPT */", script).replace("<!-- DATA -->", payload)
+    return (
+        template.replace("/* STYLE */", style)
+        .replace("/* SCRIPT */", script)
+        .replace("<!-- DATA -->", payload)
+    )
 
 
 def serve(document, port):
