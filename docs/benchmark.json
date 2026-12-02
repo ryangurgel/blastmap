@@ -1,0 +1,92 @@
+{
+  "encoding": "o200k_base",
+  "budget": 4500,
+  "cases": [
+    {
+      "repository": "Flask",
+      "url": "https://github.com/pallets/flask",
+      "tag": "3.1.0",
+      "commit": "ab8149664182b662453a563161aa89013c806dc9",
+      "language": "Python",
+      "indexed_files": 83,
+      "baseline_files": [
+        "src/flask/app.py",
+        "src/flask/sansio/app.py"
+      ],
+      "baseline_tokens": 23725,
+      "slice_tokens": 2785,
+      "reduction_pct": 88.3,
+      "evidence_found": 4,
+      "evidence_total": 4,
+      "missing_evidence": [],
+      "warm_parsed": 1,
+      "warm_reused": 82
+    },
+    {
+      "repository": "Express",
+      "url": "https://github.com/expressjs/express",
+      "tag": "4.21.2",
+      "commit": "1faf228935aa0a13111f92c28ee795be64ce3f0f",
+      "language": "JavaScript",
+      "indexed_files": 152,
+      "baseline_files": [
+        "lib/application.js",
+        "lib/utils.js"
+      ],
+      "baseline_tokens": 6378,
+      "slice_tokens": 543,
+      "reduction_pct": 91.5,
+      "evidence_found": 2,
+      "evidence_total": 2,
+      "missing_evidence": [],
+      "warm_parsed": 1,
+      "warm_reused": 151
+    },
+    {
+      "repository": "Redux Toolkit",
+      "url": "https://github.com/reduxjs/redux-toolkit",
+      "tag": "v2.6.1",
+      "commit": "ac26766267f663d7d8251008a2e5f8b3166396ff",
+      "language": "TypeScript",
+      "indexed_files": 668,
+      "baseline_files": [
+        "packages/toolkit/src/createReducer.ts",
+        "packages/toolkit/src/createSlice.ts"
+      ],
+      "baseline_tokens": 10967,
+      "slice_tokens": 2431,
+      "reduction_pct": 77.8,
+      "evidence_found": 2,
+      "evidence_total": 2,
+      "missing_evidence": [],
+      "warm_parsed": 1,
+      "warm_reused": 667
+    },
+    {
+      "repository": "chi",
+      "url": "https://github.com/go-chi/chi",
+      "tag": "v5.2.1",
+      "commit": "71307f9b7e4e9527638bc951c42b782cd1560331",
+      "language": "Go",
+      "indexed_files": 73,
+      "baseline_files": [
+        "mux.go"
+      ],
+      "baseline_tokens": 4923,
+      "slice_tokens": 2161,
+      "reduction_pct": 56.1,
+      "evidence_found": 14,
+      "evidence_total": 14,
+      "missing_evidence": [],
+      "warm_parsed": 1,
+      "warm_reused": 72
+    }
+  ],
+  "total": {
+    "baseline_tokens": 45993,
+    "slice_tokens": 7920,
+    "reduction_pct": 82.8,
+    "evidence_found": 22,
+    "evidence_total": 22
+  }
+}

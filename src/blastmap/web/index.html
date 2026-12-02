@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>BlastMap — PR Impact</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12"/><circle cx="18" cy="18" r="6"/><path d="M18 2v8M18 26v8M2 18h8M26 18h8"/><circle class="center" cx="18" cy="18" r="2"/></svg>
+    <span>Blast<span class="brand-accent">Map</span></span>
+  </div>
+  <span class="bar-divider"></span><span class="bar-caption">Repository analysis</span>
+  <button class="export" id="download">Export JSON</button>
+</header>
+<main>
+  <section class="intro">
+    <div class="repo-line"><span class="live-dot"></span><span id="repository"></span><span class="separator">/</span><span>Git comparison</span></div>
+    <h1>PR blast radius<span>.</span></h1>
+    <p>Trace a code change through its dependents and HTTP routes.</p>
+    <div class="revisions"><span>BASE <code id="base"></code></span><span class="revision-arrow" aria-hidden="true">→</span><span>HEAD <code id="head"></code></span></div>
+  </section>
+  <section class="metrics" aria-label="Impact summary" id="metrics"></section>
+  <div class="workspace">
+    <section class="graph-panel" aria-labelledby="graph-title">
+      <div class="panel-head">
+        <div><h2 id="graph-title">Impact graph</h2><p>Changes and their static dependents</p></div>
+        <div class="segmented" aria-label="Graph detail">
+          <button id="modules" aria-pressed="true">Modules</button><button id="symbols" aria-pressed="false">Symbols</button>
+        </div>
+      </div>
+      <div class="board" id="board">
+        <svg id="graph" role="group" aria-label="Interactive dependency graph"></svg>
+        <p id="empty" hidden>No nodes match the current view.</p>
+        <div class="zoom" aria-label="Graph zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="reset" aria-label="Fit graph">Fit</button></div>
+      </div>
+      <div class="graph-footer">
+        <div class="legend"><span><i class="pin changed"></i>Changed</span><span><i class="pin impacted"></i>Impacted</span><span><i class="pin context"></i>Context</span></div>
+        <label class="context-toggle"><input type="checkbox" id="context"> Show context</label>
+      </div>
+    </section>
+    <aside class="sidebar">
+      <section class="side-panel">
+        <div class="side-head"><h2>Impacted routes</h2><span class="number" id="route-count"></span></div>
+        <div id="routes"></div>
+      </section>
+      <section class="side-panel">
+        <div class="side-head"><h2>Inspect selection</h2></div>
+        <div class="inspect" id="inspect" aria-live="polite"></div>
+      </section>
+    </aside>
+  </div>
+  <section class="benchmark side-panel" id="benchmark" hidden aria-labelledby="benchmark-title">
+    <div class="side-head"><h2 id="benchmark-title">Context benchmark</h2><span id="benchmark-total" class="number"></span></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Repository</th><th scope="col">Full files</th><th scope="col">Slice</th><th scope="col">Reduction</th><th scope="col">Evidence kept</th></tr></thead>
+      <tbody id="benchmark-rows"></tbody>
+    </table></div>
+    <p id="benchmark-note"></p>
+  </section>
+  <footer><span>Tree-sitter static analysis</span><span id="resolution"></span></footer>
+</main>
+<script type="application/json" id="report"><!-- DATA --></script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

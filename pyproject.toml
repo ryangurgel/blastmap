@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "blastmap"
+version = "0.1.0"
+description = "AST dependency graph, PR blast-radius analyzer and context slicer"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "tree-sitter>=0.25,<0.28",
+    "tree-sitter-python>=0.25,<0.26",
+    "tree-sitter-javascript>=0.25,<0.26",
+    "tree-sitter-typescript>=0.23,<0.24",
+    "tree-sitter-go>=0.25,<0.26",
+    "mcp>=1.20,<2",
+    "tiktoken>=0.9,<1",
+]
+
+[project.scripts]
+blastmap = "blastmap.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/blastmap"]
